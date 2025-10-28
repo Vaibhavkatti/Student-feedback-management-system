@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Submit Feedback{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h3 class="text-center mb-4">Submit Feedback</h3>
+
+  <form method="POST">
+    {{ form.hidden_tag() }}
+
+    <!-- Faculty -->
+    <div class="mb-3">
+      <label class="form-label">Select Faculty</label>
+      <select id="facultySelect" name="faculty_name" class="form-select" required>
+        <option value="">-- Select Faculty --</option>
+        {% for faculty in faculties %}
+          <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Subject -->
+    <div class="mb-3">
+      <label class="form-label">Select Subject</label>
+      <select id="subjectSelect" name="subject" class="form-select" required>
+        <option value="">-- Select Subject --</option>
+      </select>
+    </div>
+
+    <!-- Rating -->
+    <div class="mb-3">
+      {{ form.rating.label(class="form-label") }}
+      {{ form.rating(class="form-select") }}
+    </div>
+
+    <!-- Comment -->
+    <div class="mb-3">
+      {{ form.comment.label(class="form-label") }}
+      {{ form.comment(class="form-control", rows="3") }}
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Submit Feedback</button>
+  </form>
+</div>
+
+<!-- Preload subject data -->
+<script>
+  const subjects = {{ subjects | tojson }};
+
+  document.getElementById('facultySelect').addEventListener('change', function() {
+    const facultyId = parseInt(this.value);
+    const subjectSelect = document.getElementById('subjectSelect');
+    subjectSelect.innerHTML = '<option value="">-- Select Subject --</option>';
+
+    if (facultyId) {
+      const filtered = subjects.filter(s => s.faculty_id === facultyId);
+      filtered.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub.id;
+        opt.textContent = sub.name;
+        subjectSelect.appendChild(opt);
+      });
+    }
+  });
+</script>
+{% endblock %}

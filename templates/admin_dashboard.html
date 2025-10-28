@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+  <h2 class="mb-3 text-center text-primary">Admin Dashboard</h2>
+
+  <!-- Search and Sort -->
+  <form class="d-flex mb-4" method="get" action="{{ url_for('admin_dashboard') }}">
+    <input type="text" name="q" class="form-control me-2" placeholder="Search feedback, faculty, or subject" value="{{ q or '' }}">
+    <select name="sort" class="form-select me-2" style="max-width: 180px;">
+      <option value="date_desc" {% if sort == 'date_desc' %}selected{% endif %}>Newest</option>
+      <option value="date_asc" {% if sort == 'date_asc' %}selected{% endif %}>Oldest</option>
+      <option value="rating_desc" {% if sort == 'rating_desc' %}selected{% endif %}>Rating: High→Low</option>
+      <option value="rating_asc" {% if sort == 'rating_asc' %}selected{% endif %}>Rating: Low→High</option>
+    </select>
+    <button class="btn btn-outline-primary" type="submit">Apply</button>
+  </form>
+
+  <!-- Faculty and Subject Management -->
+  <div class="row">
+    <div class="col-md-6">
+      <h4>Add Faculty</h4>
+      <form method="POST" action="{{ url_for('add_faculty') }}" class="d-flex mb-3">
+        <input type="text" name="faculty_name" class="form-control me-2" placeholder="Enter Faculty Name" required>
+        <button type="submit" class="btn btn-success">Add</button>
+      </form>
+
+      <ul class="list-group">
+        {% for faculty in faculties %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          {{ faculty.name }}
+          <form method="POST" action="{{ url_for('delete_faculty', faculty_id=faculty.id) }}" onsubmit="return confirm('Delete this faculty?');">
+            <button class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="col-md-6">
+      <h4>Add Subject</h4>
+      <form method="POST" action="{{ url_for('add_subject') }}" class="d-flex mb-3">
+        <select name="faculty_id" class="form-select me-2" required>
+          <option value="">Select Faculty</option>
+          {% for faculty in faculties %}
+          <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="subject_name" class="form-control me-2" placeholder="Enter Subject Name" required>
+        <button type="submit" class="btn btn-success">Add</button>
+      </form>
+
+      <ul class="list-group">
+        {% for subject in subjects %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          {{ subject.name }} — <small class="text-muted">{{ subject.faculty.name }}</small>
+          <form method="POST" action="{{ url_for('delete_subject', subject_id=subject.id) }}" onsubmit="return confirm('Delete this subject?');">
+            <button class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <hr class="my-4">
+
+  <!-- Feedback Table -->
+  <h4 class="mb-3">All Feedback</h4>
+  {% if feedbacks %}
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+      <thead class="table-primary">
+        <tr>
+          <th>ID</th>
+          <th>Student</th>
+          <th>Faculty</th>
+          <th>Subject</th>
+          <th>Rating</th>
+          <th>Comment</th>
+          <th>Date Submitted</th>
+          <th>Status</th>
+          <th>Response</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fb in feedbacks %}
+        <tr>
+          <td>{{ fb.id }}</td>
+          <td>{{ fb.student.name if fb.student else 'N/A' }}</td>
+          <td>{{ fb.faculty_name }}</td>
+          <td>{{ fb.subject }}</td>
+          <td>{{ fb.rating }}</td>
+          <td>{{ fb.comment }}</td>
+          <td>{{ fb.date_submitted.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            {% if fb.status == 'Pending' %}
+              <span class="badge bg-warning text-dark">{{ fb.status }}</span>
+            {% elif fb.status == 'Resolved' %}
+              <span class="badge bg-success">{{ fb.status }}</span>
+            {% else %}
+              <span class="badge bg-secondary">{{ fb.status }}</span>
+            {% endif %}
+          </td>
+          <td>{{ fb.admin_response or '-' }}</td>
+          <td>
+            <!-- Respond Button -->
+            <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#respondModal{{ fb.id }}">Respond</button>
+
+            <!-- Status Buttons -->
+            {% if fb.status != 'Resolved' %}
+            <form method="POST" action="{{ url_for('update_status', feedback_id=fb.id, new_status='Resolved') }}" class="d-inline">
+              <button class="btn btn-sm btn-success">Mark Resolved</button>
+            </form>
+            {% endif %}
+            {% if fb.status != 'Pending' %}
+            <form method="POST" action="{{ url_for('update_status', feedback_id=fb.id, new_status='Pending') }}" class="d-inline">
+              <button class="btn btn-sm btn-warning">Mark Pending</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+
+        <!-- Respond Modal -->
+        <div class="modal fade" id="respondModal{{ fb.id }}" tabindex="-1" aria-labelledby="respondModalLabel{{ fb.id }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <form method="POST" action="{{ url_for('respond', feedback_id=fb.id) }}">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="respondModalLabel{{ fb.id }}">Respond to Feedback #{{ fb.id }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="mb-3">
+                    <textarea name="response_text" class="form-control" rows="4" placeholder="Enter your response" required>{{ fb.admin_response or '' }}</textarea>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <button type="submit" class="btn btn-primary">Send Response</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <a href="{{ url_for('export_csv') }}" class="btn btn-outline-success mt-3">Download CSV Report</a>
+
+  {% else %}
+  <div class="alert alert-info">No feedback submitted yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

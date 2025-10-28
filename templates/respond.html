@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Respond to Feedback{% endblock %}
+{% block content %}
+<h2>Respond to Feedback</h2>
+<div class="card mb-3">
+  <div class="card-body">
+    <h5>Student: {{ feedback.student.name }}</h5>
+    <p><strong>Faculty:</strong> {{ feedback.faculty_name }}</p>
+    <p><strong>Subject:</strong> {{ feedback.subject }}</p>
+    <p><strong>Comment:</strong> {{ feedback.comment }}</p>
+  </div>
+</div>
+
+<form method="POST">
+  {{ form.hidden_tag() }}
+  <div class="mb-3">
+    {{ form.admin_response.label(class="form-label") }}
+    {{ form.admin_response(class="form-control", rows=4) }}
+  </div>
+  {{ form.submit(class="btn btn-success") }}
+</form>
+{% endblock %}

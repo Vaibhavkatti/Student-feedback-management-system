@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container my-5">
+  <h2 class="mb-4 text-center fw-bold">Analytics Dashboard</h2>
+
+  <div class="row g-4">
+    <!-- Chart 1 -->
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 h-100 rounded-4 analytics-card">
+        <div class="card-body">
+          <h5 class="card-title text-center mb-3">Rating Distribution</h5>
+          <div style="height: 320px;">
+            <canvas id="ratingChart"></canvas>
+            <p class="text-center text-muted mt-3 no-data-msg" style="display:none;">No data available</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart 2 -->
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 h-100 rounded-4 analytics-card">
+        <div class="card-body">
+          <h5 class="card-title text-center mb-3">Average Rating per Faculty</h5>
+          <div style="height: 320px;">
+            <canvas id="facultyChart"></canvas>
+            <p class="text-center text-muted mt-3 no-data-msg" style="display:none;">No data available</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart 3 -->
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 h-100 rounded-4 analytics-card">
+        <div class="card-body">
+          <h5 class="card-title text-center mb-3">Feedback Count per Subject</h5>
+          <div style="height: 320px;">
+            <canvas id="subjectChart"></canvas>
+            <p class="text-center text-muted mt-3 no-data-msg" style="display:none;">No data available</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart 4 -->
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 h-100 rounded-4 analytics-card">
+        <div class="card-body">
+          <h5 class="card-title text-center mb-3">Resolved vs Pending</h5>
+          <div style="height: 320px;">
+            <canvas id="statusChart"></canvas>
+            <p class="text-center text-muted mt-3 no-data-msg" style="display:none;">No data available</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const chartData = {
+    ratingChart: {
+      type: 'bar',
+      labels: {{ ratings | safe }},
+      data: {{ rating_counts | safe }},
+      color: 'rgba(75, 192, 192, 0.6)'
+    },
+    facultyChart: {
+      type: 'bar',
+      labels: {{ faculty_names | safe }},
+      data: {{ avg_ratings | safe }},
+      color: 'rgba(153, 102, 255, 0.6)'
+    },
+    subjectChart: {
+      type: 'bar',
+      labels: {{ subject_names | safe }},
+      data: {{ subject_feedback_counts | safe }},
+      color: 'rgba(255, 159, 64, 0.6)'
+    },
+    statusChart: {
+      type: 'doughnut',
+      labels: ['Resolved', 'Pending'],
+      data: [{{ resolved_count }}, {{ pending_count }}],
+      colors: ['rgba(54, 162, 235, 0.6)', 'rgba(255, 99, 132, 0.6)']
+    }
+  };
+
+  for (const [id, cfg] of Object.entries(chartData)) {
+    const ctx = document.getElementById(id);
+    const noDataMsg = ctx.parentElement.querySelector(".no-data-msg");
+
+    // If no data or all zeros → show "No data" message instead of chart
+    if (!cfg.data || cfg.data.length === 0 || cfg.data.every(v => v === 0)) {
+      noDataMsg.style.display = "block";
+      continue;
+    }
+
+    new Chart(ctx, {
+      type: cfg.type,
+      data: {
+        labels: cfg.labels,
+        datasets: [{
+          label: id === 'statusChart' ? '' : 'Data',
+          data: cfg.data,
+          backgroundColor: cfg.colors || cfg.color,
+          borderColor: cfg.colors
+            ? cfg.colors.map(c => c.replace('0.6', '1'))
+            : cfg.color.replace('0.6', '1'),
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: id === 'statusChart' },
+          tooltip: { enabled: true },
+        },
+        scales: id !== 'statusChart' ? {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        } : {}
+      }
+    });
+  }
+});
+</script>
+
+<style>
+.analytics-card {
+  transition: all 0.3s ease;
+  background-color: #f8f9fa;
+}
+.analytics-card:hover {
+  background-color: #e9ecef;
+  transform: translateY(-4px);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+}
+.no-data-msg {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #6c757d;
+}
+</style>
+{% endblock %}
